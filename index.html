@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>북다이어리 - 나만의 스마트 독서 기록장</title>
+  
+  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+  <link rel="stylesheet" href="./css/style.css">
+  
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+</head>
+<body>
+  <div class="app-container" id="app-container">
+
+    <!-- Left Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-top">
+        <button type="button" id="sidebar-brand-btn" class="sidebar-brand-btn" data-nav="home" data-tooltip="북다이어리 홈">
+          <i data-lucide="book-open"></i>
+          <span class="sidebar-brand-text">북다이어리</span>
+        </button>
+        <button type="button" id="sidebar-toggle-btn" class="sidebar-toggle-btn" aria-label="메뉴 접기/펼치기">
+          <i data-lucide="panel-left-close"></i>
+        </button>
+      </div>
+
+      <nav class="sidebar-nav">
+        <button type="button" id="sidebar-search-btn" class="nav-item sidebar-search-btn" data-tooltip="도서 검색">
+          <i data-lucide="search"></i>
+          <span>도서 검색</span>
+        </button>
+        <button type="button" class="nav-item" data-view="library" data-tooltip="독서 기록">
+          <i data-lucide="library"></i>
+          <span>독서 기록</span>
+        </button>
+        <button type="button" class="nav-item" data-view="goal" data-tooltip="독서 목표">
+          <i data-lucide="target"></i>
+          <span>독서 목표</span>
+        </button>
+        <button type="button" class="nav-item" data-view="quotes" data-tooltip="명문장 수집함">
+          <i data-lucide="quote"></i>
+          <span>명문장 수집함</span>
+        </button>
+        <button type="button" class="nav-item" data-view="stats" data-tooltip="독서 통계">
+          <i data-lucide="bar-chart-3"></i>
+          <span>독서 통계</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <button type="button" id="theme-toggle-btn" class="theme-toggle-btn" data-tooltip="테마 변경" aria-label="테마 전환">
+          <i data-lucide="sun" class="sun-icon"></i>
+          <i data-lucide="moon" class="moon-icon"></i>
+          <span>테마 변경</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Content Area: SPA Views -->
+    <div class="main-area">
+
+      <!-- VIEW: Home -->
+      <main id="view-home" class="app-view active">
+        <section class="home-hero">
+          <h1 class="home-title">북다이어리</h1>
+          <blockquote class="home-quote">
+            <p id="home-quote-text"></p>
+            <cite id="home-quote-author"></cite>
+          </blockquote>
+          <form id="home-search-form" class="home-search-form">
+            <input
+              type="text"
+              id="home-search-input"
+              class="home-search-input"
+              placeholder="책 제목이나 저자를 검색하세요"
+              autocomplete="off"
+              readonly
+              aria-label="도서 검색 열기"
+            >
+          </form>
+          <div id="home-search-results" class="home-search-results hidden" hidden></div>
+
+        </section>
+      </main>
+
+      <!-- VIEW: 독서 기록 작성 -->
+      <section id="view-record" class="app-view">
+        <header class="view-header">
+          <button type="button" class="back-home-btn" data-nav="library">
+            <i data-lucide="arrow-left"></i>
+            <span>목록으로</span>
+          </button>
+          <h1 class="view-title">독서 기록 작성</h1>
+        </header>
+        <div class="view-body view-body-record">
+          <form id="record-form" class="record-form record-form-full">
+            <div class="record-field record-field-full">
+              <label for="record-book-search">도서 검색</label>
+              <input type="text" id="record-book-search" class="record-input" placeholder="카카오 도서 검색 — 제목이나 저자를 입력하세요" autocomplete="off">
+              <div id="record-book-suggestions" class="record-suggestions hidden"></div>
+            </div>
+            <div class="record-field">
+              <label>독서 상태</label>
+              <div class="status-pills">
+                <button type="button" class="status-pill active" data-status="reading">읽는 중</button>
+                <button type="button" class="status-pill" data-status="completed">완독</button>
+                <button type="button" class="status-pill" data-status="wishlist">읽고 싶은 책</button>
+              </div>
+            </div>
+            <div class="record-field" id="record-dates-field">
+              <label>읽은 기간</label>
+              <div class="record-date-row">
+                <input type="date" id="record-start-date" class="record-input record-date">
+                <span class="record-date-sep">~</span>
+                <input type="date" id="record-end-date" class="record-input record-date">
+              </div>
+            </div>
+            <div class="record-field" id="record-stars-field">
+              <label>별점</label>
+              <div id="record-star-rating" class="record-stars"></div>
+            </div>
+            <div class="record-field">
+              <label for="record-review">한 줄 평</label>
+              <input type="text" id="record-review" class="record-input" placeholder="부담 없이 한 줄 감상을 남겨보세요">
+            </div>
+            <div class="record-field record-field-full">
+              <label for="record-memo">상세 메모 / 독후감</label>
+              <textarea id="record-memo" class="record-textarea" rows="8" placeholder="자유롭게 긴 글을 남겨보세요"></textarea>
+            </div>
+            <div class="record-form-actions record-field-full">
+              <button type="submit" class="record-save-btn">저장하기</button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- VIEW: 내 기록 목록 (서재) -->
+      <section id="view-library" class="app-view">
+        <header class="view-header">
+          <button type="button" class="back-home-btn" data-nav="home">
+            <i data-lucide="arrow-left"></i>
+            <span>홈으로</span>
+          </button>
+          <h1 class="view-title">내 기록 목록</h1>
+          <button type="button" id="library-delete-selected-btn" class="btn btn-outline btn-sm view-header-action hidden" style="border-color: rgba(239,68,68,0.3); color: var(--accent-danger); margin-right: 8px;">
+            <i data-lucide="trash-2"></i>
+            <span>선택 삭제</span>
+          </button>
+          <button type="button" id="library-new-record-btn" class="btn btn-primary btn-sm view-header-action">
+            <i data-lucide="plus"></i>
+            <span>새 기록</span>
+          </button>
+        </header>
+        <div class="view-body">
+          <div class="library-controls card">
+            <div class="search-box">
+              <i data-lucide="search"></i>
+              <input type="text" id="library-search-input" placeholder="내 서재에서 책 검색 (제목, 저자)...">
+            </div>
+            <select id="library-sort-select" class="library-sort-select" aria-label="정렬">
+              <option value="newest">최신 등록순</option>
+              <option value="rating">별점 높은순</option>
+              <option value="title">제목순(가나다)</option>
+            </select>
+            <div class="filter-groups">
+              <button type="button" class="btn btn-outline filter-btn active" data-filter="all">전체</button>
+              <button type="button" class="btn btn-outline filter-btn" data-filter="reading">읽는 중</button>
+              <button type="button" class="btn btn-outline filter-btn" data-filter="completed">완독</button>
+              <button type="button" class="btn btn-outline filter-btn" data-filter="wishlist">읽고 싶은 책</button>
+            </div>
+            <div class="view-toggle">
+              <button type="button" id="view-grid-btn" class="btn-icon-only active" title="그리드 뷰"><i data-lucide="grid"></i></button>
+              <button type="button" id="view-list-btn" class="btn-icon-only" title="리스트 뷰"><i data-lucide="list"></i></button>
+            </div>
+          </div>
+          <div id="library-books-grid" class="library-grid grid-mode"></div>
+        </div>
+      </section>
+
+      <!-- VIEW: 독서 목표 -->
+      <section id="view-goal" class="app-view">
+        <header class="view-header">
+          <button type="button" class="back-home-btn" data-nav="home">
+            <i data-lucide="arrow-left"></i>
+            <span>홈으로</span>
+          </button>
+          <h1 class="view-title">독서 목표</h1>
+          <button type="button" id="goal-delete-selected-btn" class="btn btn-outline btn-sm view-header-action hidden" style="border-color: rgba(239,68,68,0.3); color: var(--accent-danger); margin-right: 8px;">
+            <i data-lucide="trash-2"></i>
+            <span>선택 삭제</span>
+          </button>
+          <button type="button" id="add-goal-btn" class="btn btn-primary btn-sm view-header-action">
+            <i data-lucide="plus"></i>
+            <span>목표 추가</span>
+          </button>
+        </header>
+        <div class="view-body view-body-narrow">
+          <div class="goal-filter-bar" id="goal-filter-bar">
+            <button type="button" class="goal-filter-btn active" data-goal-filter="all" title="전체 목표">
+              <i data-lucide="layout-grid"></i>
+              <span>전체</span>
+            </button>
+            <button type="button" class="goal-filter-btn" data-goal-filter="active" title="진행 중">
+              <i data-lucide="circle-dot"></i>
+              <span>진행 중</span>
+            </button>
+            <button type="button" class="goal-filter-btn" data-goal-filter="completed" title="완료">
+              <i data-lucide="check-circle-2"></i>
+              <span>완료</span>
+            </button>
+          </div>
+          <div id="goals-list" class="goals-list"></div>
+        </div>
+      </section>
+
+      <!-- VIEW: 명문장 수집함 -->
+      <section id="view-quotes" class="app-view">
+        <header class="view-header">
+          <button type="button" class="back-home-btn" data-nav="home">
+            <i data-lucide="arrow-left"></i>
+            <span>홈으로</span>
+          </button>
+          <h1 class="view-title">명문장 수집함</h1>
+          <button type="button" id="quotes-delete-selected-btn" class="btn btn-outline btn-sm view-header-action hidden" style="border-color: rgba(239,68,68,0.3); color: var(--accent-danger); margin-right: 8px;">
+            <i data-lucide="trash-2"></i>
+            <span>선택 삭제</span>
+          </button>
+          <button type="button" id="add-quote-btn" class="btn btn-primary btn-sm view-header-action">
+            <i data-lucide="plus"></i>
+            <span>기록하기</span>
+          </button>
+        </header>
+        <div class="view-body">
+          <div id="quotes-list-grid" class="quotes-grid"></div>
+        </div>
+      </section>
+
+      <!-- VIEW: 독서 통계 -->
+      <section id="view-stats" class="app-view">
+        <header class="view-header">
+          <button type="button" class="back-home-btn" data-nav="home">
+            <i data-lucide="arrow-left"></i>
+            <span>홈으로</span>
+          </button>
+          <h1 class="view-title">독서 통계</h1>
+        </header>
+        <div class="view-body">
+          <div class="dashboard-grid">
+            <div class="card chart-card">
+              <div class="card-header">
+                <h3><i data-lucide="bar-chart-3" class="icon-accent"></i> 월별 독서 통계</h3>
+              </div>
+              <div class="card-body">
+                <div class="chart-container"><canvas id="monthly-chart"></canvas></div>
+              </div>
+            </div>
+            <div class="card chart-card">
+              <div class="card-header">
+                <h3><i data-lucide="pie-chart" class="icon-accent"></i> 선호 장르 분석</h3>
+              </div>
+              <div class="card-body">
+                <div class="chart-container"><canvas id="genre-chart"></canvas></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+
+  <!-- MODAL: Full-screen Book Search -->
+  <div id="search-modal" class="search-modal-overlay hidden" aria-hidden="true">
+    <div class="search-modal-backdrop" data-search-close></div>
+    <div class="search-modal-stage">
+      <button type="button" class="search-modal-close-btn" data-search-close aria-label="닫기">
+        <i data-lucide="x"></i>
+      </button>
+
+      <div class="search-modal-core" id="search-modal-main">
+        <p class="search-modal-kicker">북다이어리 · 도서 검색</p>
+
+        <div class="search-modal-tabs modal-tabs">
+          <button type="button" class="modal-tab-btn active" data-tab="api-search">검색</button>
+          <button type="button" class="modal-tab-btn" data-tab="manual-add">상세검색</button>
+        </div>
+
+        <div id="tab-api-search" class="tab-content active">
+          <form id="book-search-form" class="search-modal-form">
+            <input
+              type="text"
+              id="api-search-input"
+              class="search-modal-input"
+              placeholder="책 제목, 저자를 검색하세요"
+              autocomplete="off"
+              required
+            >
+          </form>
+
+          <div class="search-results-panel">
+            <div id="search-loading" class="search-loader hidden">
+              <div class="spinner"></div>
+              <p>도서를 검색하는 중입니다...</p>
+            </div>
+            <div id="search-results-list" class="search-results-list">
+              <div class="search-empty-hint">
+                <i data-lucide="search"></i>
+                <p>Enter를 눌러 실시간 도서 검색을 시작하세요</p>
+              </div>
+            </div>
+            <nav id="search-pagination" class="search-pagination hidden" aria-label="검색 결과 페이지"></nav>
+          </div>
+
+          <details class="modal-api-key-setup search-modal-api-setup">
+            <summary>카카오 API 키 설정</summary>
+            <div class="api-key-form">
+              <input type="password" id="modal-kakao-api-key" class="api-key-input" placeholder="REST API 키">
+              <button type="button" id="modal-save-api-key-btn" class="btn btn-outline btn-sm">저장</button>
+            </div>
+          </details>
+        </div>
+
+        <div id="tab-manual-add" class="tab-content search-detail-panel">
+          <form id="detail-search-form" class="search-detail-form">
+            <div class="search-detail-fields">
+              <div class="form-group">
+                <label for="detail-search-title">제목</label>
+                <input type="text" id="detail-search-title" placeholder="책 제목">
+              </div>
+              <div class="form-group">
+                <label for="detail-search-author">저자</label>
+                <input type="text" id="detail-search-author" placeholder="저자명">
+              </div>
+              <div class="form-group">
+                <label for="detail-search-publisher">발행처</label>
+                <input type="text" id="detail-search-publisher" placeholder="출판사">
+              </div>
+              <div class="form-group">
+                <label for="detail-search-isbn">ISBN</label>
+                <input type="text" id="detail-search-isbn" placeholder="9788936434267 (선택)">
+              </div>
+            </div>
+            <button type="submit" class="btn btn-primary search-detail-submit">상세검색</button>
+          </form>
+          <div class="search-results-panel search-detail-results">
+            <div id="detail-search-loading" class="search-loader hidden">
+              <div class="spinner"></div>
+              <p>상세 검색 중...</p>
+            </div>
+            <div id="detail-search-results" class="search-results-list">
+              <div class="search-empty-hint">
+                <i data-lucide="filter"></i>
+                <p>제목, 저자, 발행처 또는 ISBN으로 검색하세요</p>
+              </div>
+            </div>
+            <nav id="detail-search-pagination" class="search-pagination hidden" aria-label="상세검색 결과 페이지"></nav>
+          </div>
+        </div>
+      </div>
+
+      <div id="book-preview-panel" class="book-preview-panel hidden" aria-hidden="true">
+        <button type="button" class="book-preview-back-btn" id="book-preview-back-btn" aria-label="검색으로 돌아가기">
+          <i data-lucide="arrow-left"></i>
+          <span>검색 결과</span>
+        </button>
+        <div class="book-preview-layout">
+          <div class="book-preview-cover-wrap" id="book-preview-cover"></div>
+          <div class="book-preview-info">
+            <p class="book-preview-kicker">도서 정보</p>
+            <h2 class="book-preview-title" id="book-preview-title"></h2>
+            <p class="book-preview-meta" id="book-preview-meta"></p>
+            <dl class="book-preview-details" id="book-preview-details"></dl>
+            <div class="book-preview-desc-wrap">
+              <h3>책 소개</h3>
+              <p class="book-preview-desc" id="book-preview-desc"></p>
+            </div>
+            <button type="button" class="btn btn-primary book-preview-add-btn" id="book-preview-add-btn">
+              <i data-lucide="library"></i>
+              <span>서재에 담기</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Book Detail -->
+  <div id="book-detail-modal" class="modal-overlay hidden">
+    <div class="modal-container detail-modal-container">
+      <header class="modal-header">
+        <h2>도서 기록 및 관리</h2>
+        <button type="button" class="close-modal-btn" data-close="book-detail-modal"><i data-lucide="x"></i></button>
+      </header>
+      <div class="modal-body" id="detail-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: Goal Setting -->
+  <div id="goal-modal" class="modal-overlay hidden">
+    <div class="modal-container small-modal-container">
+      <header class="modal-header">
+        <h2>독서 목표 설정</h2>
+        <button type="button" class="close-modal-btn" data-close="goal-modal"><i data-lucide="x"></i></button>
+      </header>
+      <div class="modal-body">
+        <form id="goal-form">
+          <input type="hidden" id="goal-edit-id" value="">
+          <div class="form-group">
+            <label for="goal-title">목표 이름</label>
+            <input type="text" id="goal-title" placeholder="예: 2026년 독서 목표">
+          </div>
+          <div class="form-group">
+            <label for="goal-target-books">목표 도서 수 (권) <span class="required">*</span></label>
+            <input type="number" id="goal-target-books" min="1" max="1000" placeholder="예: 12" required>
+          </div>
+          <div class="form-group">
+            <label for="goal-start-date">시작일</label>
+            <input type="date" id="goal-start-date" required>
+          </div>
+          <div class="form-group">
+            <label for="goal-end-date">종료일</label>
+            <input type="date" id="goal-end-date" required>
+          </div>
+          <div class="form-actions">
+            <button type="button" id="goal-delete-btn" class="btn btn-outline goal-delete-btn hidden">삭제</button>
+            <button type="button" class="btn btn-outline" data-close="goal-modal">취소</button>
+            <button type="submit" class="btn btn-primary">설정 저장</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Add Quote -->
+  <div id="quote-modal" class="modal-overlay hidden">
+    <div class="modal-container">
+      <header class="modal-header">
+        <h2>명문장 기록하기</h2>
+        <button type="button" class="close-modal-btn" data-close="quote-modal"><i data-lucide="x"></i></button>
+      </header>
+      <div class="modal-body">
+        <form id="quote-form">
+          <div class="form-group" id="quote-book-select-group">
+            <label for="quote-book-select">도서 선택 <span class="required">*</span></label>
+            <select id="quote-book-select"><option value="" disabled selected>기록할 도서 선택</option></select>
+            <button type="button" id="quote-book-manual-toggle" class="form-toggle-link">등록된 책이 없나요? 직접 입력하기</button>
+          </div>
+          <div class="form-group hidden" id="quote-book-manual-group">
+            <label for="quote-book-title">책 제목 <span class="required">*</span></label>
+            <input type="text" id="quote-book-title" placeholder="책 제목을 입력하세요">
+            <label for="quote-book-author" class="quote-manual-author-label">저자</label>
+            <input type="text" id="quote-book-author" placeholder="저자명 (선택)">
+            <button type="button" id="quote-book-select-toggle" class="form-toggle-link hidden">등록된 도서에서 선택</button>
+            <p id="quote-book-empty-hint" class="form-hint hidden">등록된 도서가 없습니다. 독서 기록을 먼저 작성해 주세요.</p>
+          </div>
+          <div class="form-group">
+            <label for="quote-text">명문장 / 구절 <span class="required">*</span></label>
+            <textarea id="quote-text" rows="4" placeholder="마음에 남았던 인상 깊은 구절을 입력하세요..." required></textarea>
+          </div>
+          <div class="form-group">
+            <label for="quote-page">페이지 번호</label>
+            <input type="number" id="quote-page" min="1" placeholder="예: 42">
+          </div>
+          <div class="form-group">
+            <label for="quote-note">나의 감상 / 생각</label>
+            <textarea id="quote-note" rows="2" placeholder="이 구절에 대한 내 생각이나 상황 등을 자유롭게 기록하세요..."></textarea>
+          </div>
+          <div class="form-actions">
+            <button type="button" class="btn btn-outline" data-close="quote-modal">취소</button>
+            <button type="submit" class="btn btn-primary">저장</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Quote Card Download -->
+  <div id="quote-card-modal" class="modal-overlay hidden">
+    <div class="modal-container small-modal-container">
+      <header class="modal-header">
+        <h2>문장 카드 생성</h2>
+        <button type="button" class="close-modal-btn" data-close="quote-card-modal"><i data-lucide="x"></i></button>
+      </header>
+      <div class="modal-body quote-card-creator">
+        <div id="quote-card-canvas-preview" class="quote-card-preview-box grad-1">
+          <div class="card-quote-mark">"</div>
+          <p class="card-quote-content" id="card-preview-text">명문장 텍스트</p>
+          <div class="card-quote-info">
+            <span class="card-book-title" id="card-preview-book">책 제목</span>
+            <span class="card-book-author" id="card-preview-author">저자</span>
+            <span class="card-book-page" id="card-preview-page">p. 0</span>
+          </div>
+        </div>
+        <div class="creator-controls">
+          <label>배경 스타일 선택</label>
+          <div class="gradient-selectors">
+            <button type="button" class="grad-btn grad-1 active" data-grad="grad-1"></button>
+            <button type="button" class="grad-btn grad-2" data-grad="grad-2"></button>
+            <button type="button" class="grad-btn grad-3" data-grad="grad-3"></button>
+            <button type="button" class="grad-btn grad-4" data-grad="grad-4"></button>
+            <button type="button" class="grad-btn grad-5" data-grad="grad-5"></button>
+            <button type="button" class="grad-btn grad-dark" data-grad="grad-dark"></button>
+          </div>
+        </div>
+        <div class="form-actions">
+          <button type="button" class="btn btn-outline" data-close="quote-card-modal">닫기</button>
+          <button type="button" id="download-card-btn" class="btn btn-primary">
+            <i data-lucide="download"></i>
+            <span>이미지 다운로드</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-container" class="toast-container"></div>
+
+  <script src="./js/config.js"></script>
+  <script src="./js/storage.js"></script>
+  <script src="./js/api.js"></script>
+  <script src="./js/challenges.js"></script>
+  <script src="./js/library.js"></script>
+  <script src="./js/dashboard.js"></script>
+  <script src="./js/quotes.js"></script>
+  <script src="./js/reading-quotes.js"></script>
+  <script src="./js/home.js"></script>
+  <script src="./js/record.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>
